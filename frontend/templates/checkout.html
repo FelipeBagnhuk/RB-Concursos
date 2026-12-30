@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout | RB Concursos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <header class="site-header checkout-header">
+    <a class="brand" href="{{ url_for('pagina_catalogo') }}" aria-label="RB Concursos, início"><img class="brand-logo" src="{{ url_for('arquivo_de_imagem', nome_arquivo='logo.png') }}" alt="RB Concursos"></a>
+    <a class="detail-back-link" href="{{ url_for('pagina_material', concurso_id=concurso.id) }}"><span aria-hidden="true">←</span> Voltar ao material</a>
+  </header>
+
+  <main class="checkout-main">
+    <nav class="material-breadcrumb"><a href="{{ url_for('pagina_catalogo') }}">Início</a><span>/</span><a href="{{ url_for('pagina_material', concurso_id=concurso.id) }}">Material</a><span>/</span><span>Checkout</span></nav>
+    <section class="checkout-layout" aria-labelledby="checkout-title">
+      <div class="checkout-form-panel">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> DADOS PARA COMPRA</p>
+        {% if material_indisponivel %}
+        <h1 id="checkout-title">Material indisponível</h1>
+        <p class="checkout-description">Este material não pode ser adquirido no momento.</p>
+        {% else %}
+        <h1 id="checkout-title">Informe seu e-mail</h1>
+        <p class="checkout-description">Usaremos este e-mail para vincular seu pedido ao material adquirido.</p>
+        {% endif %}
+        {% if erro %}<p class="checkout-error" role="alert">{{ erro }}</p>{% endif %}
+        {% if not material_indisponivel %}
+        <form method="post" action="{{ url_for('criar_checkout_material', concurso_id=concurso.id) }}" class="checkout-form">
+          <label for="email">E-mail</label>
+          <input id="email" name="email" type="email" required maxlength="254" autocomplete="email" placeholder="voce@exemplo.com">
+          <button type="submit">Continuar para pagamento <span aria-hidden="true">↗</span></button>
+        </form>
+        <p class="checkout-provider-note">Integração com PicPay configurável via `.env.local`. O pagamento real ainda não está ativo.</p>
+        {% endif %}
+      </div>
+      <aside class="checkout-summary" aria-label="Resumo do pedido">
+        <p class="checkout-summary-label">RESUMO DO PEDIDO</p>
+        <span class="checkout-summary-location">{{ concurso.cidade }} · {{ concurso.estado }}</span>
+        <h2>{{ concurso.nome }}</h2>
+        <p>{{ concurso.cargo }}</p>
+        <div class="checkout-summary-total"><span>Total</span><strong>R$ {{ '%.2f'|format(concurso.preco)|replace('.', ',') }}</strong></div>
+        <span class="checkout-summary-format">Material digital individual em PDF</span>
+      </aside>
+    </section>
+  </main>
+</body>
+</html>

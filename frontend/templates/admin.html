@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f2">
+  <title>Painel administrativo | RB Concursos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <header class="site-header admin-header">
+    <a class="brand" href="{{ url_for('pagina_catalogo') }}" aria-label="RB Concursos, início">
+      <img class="brand-logo" src="{{ url_for('arquivo_de_imagem', nome_arquivo='logo.png') }}" alt="RB Concursos">
+    </a>
+    <span class="admin-header-title">PAINEL ADMINISTRATIVO</span>
+    <a class="detail-back-link" href="{{ url_for('pagina_catalogo') }}"><span aria-hidden="true">←</span> Voltar ao site</a>
+  </header>
+
+  <main class="admin-main">
+    <div class="admin-page-heading">
+      <div><p class="eyebrow">GERENCIAMENTO LOCAL</p><h1>Concursos e materiais</h1></div>
+      <a class="admin-primary-link" href="{{ url_for('novo_concurso') }}"><span aria-hidden="true">+</span> Adicionar concurso</a>
+    </div>
+    <p class="admin-local-note">Este painel está disponível apenas nesta máquina e ainda não possui login. Antes de publicar o site, será necessário implementar autenticação e autorização.</p>
+
+    {% for categoria, mensagem in mensagens %}
+      <p class="admin-flash admin-flash-{{ categoria }}" role="status">{{ mensagem }}</p>
+    {% endfor %}
+
+    <section class="admin-list-section" aria-labelledby="admin-list-title">
+      <div class="admin-list-heading"><h2 id="admin-list-title">Concursos cadastrados</h2><span>{{ concursos|length }} itens</span></div>
+      <div class="admin-list">
+        {% for concurso in concursos %}
+          <article class="admin-item">
+            <div class="admin-item-main">
+              <span class="admin-item-location">{{ concurso.cidade }} · {{ concurso.estado }}</span>
+              <h3>{{ concurso.nome }}</h3>
+              <p>{{ concurso.cargo }} <span aria-hidden="true">·</span> {{ concurso.status }}</p>
+            </div>
+            <div class="admin-item-meta">
+              <span class="admin-item-price">R$ {{ '%.2f'|format(concurso.preco)|replace('.', ',') }}</span>
+              <span class="admin-file-state {% if concurso.pdf_disponivel %}has-pdf{% endif %}">{% if concurso.pdf_disponivel %}PDF anexado{% else %}Sem PDF{% endif %}</span>
+            </div>
+            <div class="admin-item-actions">
+              <a class="admin-edit-link" href="{{ url_for('editar_concurso', concurso_id=concurso.id) }}" aria-label="Editar {{ concurso.nome }}">Editar</a>
+              <form method="post" action="{{ url_for('excluir_concurso', concurso_id=concurso.id) }}" onsubmit="return confirm('Remover este concurso e o PDF anexado?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button class="admin-delete-button" type="submit" aria-label="Excluir {{ concurso.nome }}">Excluir</button>
+              </form>
+            </div>
+          </article>
+        {% else %}
+          <p class="admin-empty">Nenhum concurso cadastrado.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer admin-footer"><span class="footer-copy">RB Concursos · Administração local</span></footer>
+</body>
+</html>

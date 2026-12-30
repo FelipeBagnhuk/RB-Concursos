@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: rb-concursos
+    runtime: python
+    buildCommand: pip install -r frontend/requirements.txt
+    startCommand: gunicorn --chdir frontend app:app --bind 0.0.0.0:$PORT
+    disk:
+      name: rb-concursos-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DATABASE_PATH
+        value: /var/data/concursos.sqlite3
+      - key: PRIVATE_PDF_FOLDER
+        value: /var/data/private_pdfs
+      - key: PICPAY_ENABLED
+        value: "false"
+      - key: DEMO_PAYMENT_APPROVAL
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true

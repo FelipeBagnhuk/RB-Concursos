@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f2">
+  <meta name="description" content="Detalhes do material de estudo para {{ concurso.nome }}.">
+  <title>{{ concurso.nome }} | RB Concursos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <header class="site-header material-header">
+    <a class="brand" href="{{ url_for('pagina_catalogo') }}#inicio" aria-label="RB Concursos, início">
+      <img class="brand-logo" src="{{ url_for('arquivo_de_imagem', nome_arquivo='logo.png') }}" alt="RB Concursos">
+    </a>
+    <a class="admin-header-link" href="{{ url_for('painel_administrativo') }}"><span aria-hidden="true">▦</span> Painel administrativo</a>
+    <a class="detail-back-link" href="{{ url_for('pagina_catalogo') }}#concursos"><span aria-hidden="true">←</span> Voltar ao catálogo</a>
+  </header>
+
+  <main class="material-detail">
+    <nav class="material-breadcrumb" aria-label="Navegação estrutural">
+      <a href="{{ url_for('pagina_catalogo') }}">Início</a><span aria-hidden="true">/</span><a href="{{ url_for('pagina_catalogo') }}#concursos">Materiais</a><span aria-hidden="true">/</span><span>{{ concurso.cidade }}</span>
+    </nav>
+
+    <section class="material-overview" aria-labelledby="material-title">
+      <div class="material-overview-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> MATERIAL EM PDF · {{ concurso.estado }}</p>
+        <p class="detail-location">{{ concurso.cidade }} — {{ concurso.estado }}</p>
+        <h1 id="material-title">{{ concurso.nome }}</h1>
+        <p class="detail-role">Preparação para <strong>{{ concurso.cargo }}</strong></p>
+        <span class="status-pill detail-status"><span></span>{{ concurso.status }}</span>
+      </div>
+      <aside class="material-format" aria-label="Formato do material">
+        <span class="format-index">RB / MATERIAL</span>
+        <span class="format-symbol" aria-hidden="true">PDF</span>
+        <span class="format-caption">Conteúdo digital<br>para sua preparação</span>
+      </aside>
+    </section>
+
+    <section class="material-information" aria-labelledby="information-title">
+      <div class="information-heading">
+        <p class="eyebrow">INFORMAÇÕES DO MATERIAL</p>
+        <h2 id="information-title">Sua preparação,<br>mais perto do objetivo.</h2>
+      </div>
+      <div class="information-content">
+        <p class="information-description">Este material é direcionado ao cargo de {{ concurso.cargo }} em {{ concurso.nome }}. Os detalhes completos do conteúdo serão apresentados nesta página em uma próxima etapa.</p>
+        <dl class="material-facts">
+          <div><dt>Órgão</dt><dd>{{ concurso.nome }}</dd></div>
+          <div><dt>Cargo</dt><dd>{{ concurso.cargo }}</dd></div>
+          <div><dt>Localidade</dt><dd>{{ concurso.cidade }} — {{ concurso.estado }}</dd></div>
+          <div><dt>Formato</dt><dd>Material digital em PDF</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="purchase-section" aria-labelledby="purchase-title">
+      <div class="purchase-heading">
+        <div><p class="eyebrow">PRÓXIMO PASSO</p><h2 id="purchase-title">Adquirir material</h2></div>
+        <span class="purchase-status">CHECKOUT DEMO</span>
+      </div>
+      <div class="purchase-card">
+        <div><span>Material individual</span><strong>R$ {{ '%.2f'|format(concurso.preco)|replace('.', ',') }}</strong></div>
+        <a class="purchase-button" href="{{ url_for('checkout_material', concurso_id=concurso.id) }}">Continuar para pagamento <span aria-hidden="true">↗</span></a>
+      </div>
+      <p class="purchase-note">O pagamento real será integrado ao PicPay em uma etapa futura. Esta tela ainda não efetua cobrança.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer material-footer">
+    <a class="brand footer-brand" href="{{ url_for('pagina_catalogo') }}#inicio" aria-label="RB Concursos, início"><img class="brand-logo" src="{{ url_for('arquivo_de_imagem', nome_arquivo='logo.png') }}" alt="RB Concursos"></a>
+    <p>Materiais para quem quer chegar mais longe, começando perto.</p>
+    <span class="footer-copy">© 2026 RB Concursos · Conteúdo demonstrativo</span>
+  </footer>
+</body>
+</html>

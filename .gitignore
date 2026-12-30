@@ -1,0 +1,27 @@
+# Dados locais e arquivos privados
+/frontend/instance/
+/frontend/instance/private_pdfs/
+*.sqlite3
+*.db
+
+# Ambientes e segredos
+.env
+.env.local
+.env.*.local
+!.env.local.example
+
+# Projeto auxiliar externo/reaproveitamento
+/segundo-projeto/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Artefatos de sistema
+.DS_Store
+Thumbs.db

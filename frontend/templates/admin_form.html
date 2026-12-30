@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f2">
+  <title>{% if concurso %}Editar concurso{% else %}Adicionar concurso{% endif %} | RB Concursos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <header class="site-header admin-header">
+    <a class="brand" href="{{ url_for('pagina_catalogo') }}" aria-label="RB Concursos, início">
+      <img class="brand-logo" src="{{ url_for('arquivo_de_imagem', nome_arquivo='logo.png') }}" alt="RB Concursos">
+    </a>
+    <span class="admin-header-title">PAINEL ADMINISTRATIVO</span>
+    <a class="detail-back-link" href="{{ url_for('painel_administrativo') }}"><span aria-hidden="true">←</span> Voltar ao painel</a>
+  </header>
+
+  <main class="admin-main admin-form-main">
+    <a class="admin-breadcrumb" href="{{ url_for('painel_administrativo') }}">Painel administrativo <span aria-hidden="true">/</span> {% if concurso %}Editar concurso{% else %}Novo concurso{% endif %}</a>
+    <div class="admin-page-heading form-page-heading">
+      <div><p class="eyebrow">DADOS DO CATÁLOGO</p><h1>{% if concurso %}Editar concurso{% else %}Adicionar concurso{% endif %}</h1></div>
+    </div>
+    {% if erro %}<p class="admin-form-error" role="alert">{{ erro }}</p>{% endif %}
+
+    <form class="admin-form" method="post" enctype="multipart/form-data" action="{% if concurso %}{{ url_for('atualizar_concurso', concurso_id=concurso.id) }}{% else %}{{ url_for('criar_concurso') }}{% endif %}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="admin-form-grid">
+        <label class="admin-field admin-field-wide">Nome do órgão ou concurso
+          <input name="nome" required maxlength="160" value="{{ concurso.nome if concurso else '' }}" autocomplete="organization">
+        </label>
+        <label class="admin-field">Cidade
+          <input name="cidade" required maxlength="100" value="{{ concurso.cidade if concurso else '' }}" autocomplete="address-level2">
+        </label>
+        <label class="admin-field">Estado (UF)
+          <input name="estado" required minlength="2" maxlength="2" pattern="[A-Za-z]{2}" value="{{ concurso.estado if concurso else '' }}" autocomplete="address-level1">
+        </label>
+        <label class="admin-field admin-field-wide">Cargo
+          <input name="cargo" required maxlength="140" value="{{ concurso.cargo if concurso else '' }}">
+        </label>
+        <label class="admin-field">Status
+          <input name="status" required maxlength="80" value="{{ concurso.status if concurso else '' }}" placeholder="Ex.: Edital publicado">
+        </label>
+        <label class="admin-field">Preço demonstrativo (R$)
+          <input name="preco" type="number" min="0" step="0.01" required value="{{ '%.2f'|format(concurso.preco) if concurso else '' }}">
+        </label>
+        <label class="admin-field admin-field-wide admin-upload-field">Arquivo PDF do material
+          <input name="pdf" type="file" accept=".pdf,application/pdf">
+          <span class="admin-field-hint">Opcional nesta etapa. Até 25 MB; o arquivo fica privado no servidor e ainda não é entregue ao comprador.</span>
+          {% if concurso and concurso.pdf_disponivel %}<span class="admin-file-state has-pdf">Já existe um PDF anexado. Envie outro apenas para substituí-lo.</span>{% endif %}
+        </label>
+      </div>
+      <div class="admin-form-actions">
+        <a class="admin-cancel-link" href="{{ url_for('painel_administrativo') }}">Cancelar</a>
+        <button class="admin-primary-link" type="submit">{% if concurso %}Salvar alterações{% else %}Cadastrar concurso{% endif %}</button>
+      </div>
+    </form>
+  </main>
+  <footer class="site-footer admin-footer"><span class="footer-copy">RB Concursos · Administração local</span></footer>
+</body>
+</html>

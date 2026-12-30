@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f2">
+  <meta name="description" content="Materiais de estudo em PDF para concursos públicos da sua região.">
+  <title>RB Concursos | Seu próximo passo começa aqui</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#inicio" aria-label="RB Concursos, início">
+      <img class="brand-logo" src="{{ url_for('arquivo_de_imagem', nome_arquivo='logo.png') }}" alt="RB Concursos">
+    </a>
+    <nav class="main-nav" aria-label="Navegação principal">
+      <a class="nav-link is-current" href="#inicio">Início</a>
+      <a class="nav-link" href="#concursos">Concursos</a>
+      <a class="nav-link" href="#como-funciona">Como funciona</a>
+    </nav>
+    <a class="header-cta" href="#concursos">Encontrar material <span aria-hidden="true">↗</span></a>
+    <a class="admin-header-link" href="{{ url_for('painel_administrativo') }}"><span aria-hidden="true">▦</span> Painel administrativo</a>
+    <button class="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span></button>
+  </header>
+
+  <main>
+    <section class="hero" id="inicio">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> Preparação que conhece a sua região</p>
+        <h1>Seu próximo cargo começa <em>por aqui.</em></h1>
+        <p class="hero-description">Materiais objetivos, feitos para concursos municipais e regionais. Estude com foco no que realmente cai.</p>
+        <a class="hero-link" href="#concursos">Explorar materiais <span aria-hidden="true">↓</span></a>
+        <div class="hero-proof"><span class="proof-stamp">PR<br>SC</span><span>Concursos locais.<br><strong>Preparação de verdade.</strong></span></div>
+      </div>
+      <div class="hero-visual" role="img" aria-label="Materiais de estudo e caderno sobre uma mesa">
+        <div class="visual-caption"><span>ESTUDO COM DIREÇÃO</span><span>01 — 06</span></div>
+        <div class="visual-note"><span class="note-icon" aria-hidden="true">↗</span><span>O edital muda.<br><strong>Seu foco também.</strong></span></div>
+        <span class="visual-index" aria-hidden="true">RP / 2026</span>
+      </div>
+      <div class="hero-side-label" aria-hidden="true">CONCURSOS REGIONAIS · MATERIAIS EM PDF</div>
+    </section>
+
+    <section class="catalog-section" id="concursos">
+      <div class="catalog-intro">
+        <div>
+          <p class="eyebrow section-eyebrow">SELEÇÃO EM DESTAQUE <span class="eyebrow-rule"></span></p>
+          <h2>O próximo edital<br>pode ser o seu.</h2>
+        </div>
+        <p class="catalog-copy">Encontre uma preparação mais próxima da sua realidade. Materiais digitais, acesso simples e conteúdo direcionado.</p>
+      </div>
+
+      <form class="filter-bar" id="filter-form" role="search">
+        <label class="search-field">
+          <span class="field-icon" aria-hidden="true">⌕</span>
+          <span class="visually-hidden">Buscar por cidade, órgão ou cargo</span>
+          <input id="search-input" name="q" type="search" placeholder="Cidade, órgão ou cargo" autocomplete="off">
+        </label>
+        <label class="select-field">
+          <span class="visually-hidden">Filtrar por estado</span>
+          <select id="city-filter" name="cidade">
+            <option value="">Todas as cidades</option>
+            {% for cidade in cidades %}<option value="{{ cidade }}">{{ cidade }}</option>{% endfor %}
+          </select>
+        </label>
+        <button class="filter-submit" type="submit" aria-label="Buscar concursos"><span aria-hidden="true">→</span></button>
+      </form>
+
+      <div class="results-heading">
+        <p><span id="result-count">{{ concursos|length }}</span> materiais disponíveis <span class="demo-tag">AMOSTRA</span></p>
+        <button class="clear-filters" id="clear-filters" type="button">Limpar filtros <span aria-hidden="true">×</span></button>
+      </div>
+
+      <div class="catalog-grid" id="catalog-grid" aria-live="polite" aria-busy="false">
+        {% for concurso in concursos %}
+        <article class="contest-card">
+          <div class="card-topline"><span class="card-category">{{ concurso.estado }} <span>·</span> MATERIAL EM PDF</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+          <div class="card-content">
+            <p class="card-city">{{ concurso.cidade }} — {{ concurso.estado }}</p>
+            <h3>{{ concurso.nome }}</h3>
+            <p class="card-role">{{ concurso.cargo }}</p>
+          </div>
+          <div class="card-bottom">
+            <span class="status-pill"><span></span>{{ concurso.status }}</span>
+            <div class="card-purchase"><span class="price"><small>R$</small> {{ '%.2f'|format(concurso.preco)|replace('.', ',') }}</span><a class="buy-button" href="{{ url_for('pagina_material', concurso_id=concurso.id) }}">Ver material <span aria-hidden="true">↗</span></a></div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      <p class="catalog-message" id="catalog-message" hidden></p>
+      <p class="demo-disclaimer">Os concursos, materiais e preços exibidos são demonstrativos e não representam ofertas vigentes.</p>
+    </section>
+
+    <section class="how-section" id="como-funciona">
+      <div class="how-heading"><p class="eyebrow">SIMPLES COMO DEVE SER</p><h2>Do edital ao estudo,<br>sem rodeios.</h2></div>
+      <div class="steps-list">
+        <article class="step-item"><span class="step-number">01</span><div><h3>Encontre seu concurso</h3><p>Busque por cidade, órgão ou cargo e veja os materiais disponíveis.</p></div><span class="step-mark" aria-hidden="true">⌕</span></article>
+        <article class="step-item"><span class="step-number">02</span><div><h3>Escolha sua preparação</h3><p>Confira os detalhes do conteúdo direcionado para o seu objetivo.</p></div><span class="step-mark" aria-hidden="true">↗</span></article>
+        <article class="step-item"><span class="step-number">03</span><div><h3>Estude no seu ritmo</h3><p>Receba seu material digital e organize a preparação onde estiver.</p></div><span class="step-mark" aria-hidden="true">→</span></article>
+      </div>
+    </section>
+
+    <section class="contact-strip" id="contato">
+      <p>Preparação local, <strong>possibilidades reais.</strong></p>
+      <div class="whatsapp-options" aria-label="Opções de contato pelo WhatsApp">
+        <a href="https://wa.me/5541985061288" target="_blank" rel="noopener noreferrer" aria-label="Falar com atendimento pelo WhatsApp 1">WhatsApp 1 <span aria-hidden="true">↗</span></a>
+        <a href="https://wa.me/5541995029817" target="_blank" rel="noopener noreferrer" aria-label="Falar com atendimento pelo WhatsApp 2">WhatsApp 2 <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><a class="brand footer-brand" href="#inicio" aria-label="RB Concursos, início"><img class="brand-logo" src="{{ url_for('arquivo_de_imagem', nome_arquivo='logo.png') }}" alt="RB Concursos"></a><p>Materiais para quem quer chegar mais longe, começando perto.</p><span class="footer-copy">© 2026 RB Concursos · Conteúdo demonstrativo</span></footer>
+
+</body>
+</html>

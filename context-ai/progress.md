@@ -128,6 +128,12 @@ Objetivo desta etapa: colocar o protótipo disponível no Render para uso e aval
 - **Correção compatível:** adicionado um `requirements.txt` na raiz que inclui `frontend/requirements.txt`, mantendo uma única lista de dependências. Assim, tanto o comando antigo `pip install -r requirements.txt` quanto o comando declarado no Blueprint funcionam sem duplicar versões.
 - **Após publicar:** executar novo deploy no Render. Se o painel ainda mostrar uma configuração diferente da declarada em `render.yaml`, sincronizar/aplicar o Blueprint e confirmar o Build Command como `pip install -r frontend/requirements.txt`; o Start Command é `gunicorn --chdir frontend app:app --bind 0.0.0.0:$PORT`.
 
+### Compatibilidade do comando de inicialização no Render - 2026-12-31
+
+- **Causa observada nos logs:** o build passou, mas o serviço iniciou com `gunicorn app:app` na raiz do repositório. O módulo principal está em `frontend/app.py`, então esse comando não encontrava o módulo `app`. O `render.yaml` e o `Procfile` já especificam `gunicorn --chdir frontend app:app --bind 0.0.0.0:$PORT`, indicando que o serviço Render ainda está usando um Start Command manual diferente do Blueprint.
+- **Correção compatível:** adicionado um `app.py` na raiz que reexporta a mesma instância Flask de `frontend.app`. Isso resolve o erro de importação caso o serviço ainda execute `gunicorn app:app`, sem duplicar a aplicação.
+- **Configuração necessária para servir tráfego:** sincronizar o serviço com o Blueprint ou definir no painel o Start Command `gunicorn --chdir frontend app:app --bind 0.0.0.0:$PORT`. O comando mostrado nos logs não especifica o bind/porta exigidos pela configuração do Render.
+
 ### Limitações conhecidas neste primeiro deploy
 
 - O painel administrativo não possui login e pode permanecer visualmente como demonstrativo somente em cenário controlado.

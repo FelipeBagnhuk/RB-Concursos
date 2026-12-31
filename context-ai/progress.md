@@ -122,6 +122,12 @@ Objetivo desta etapa: colocar o protótipo disponível no Render para uso e aval
 - **Validação do repositório:** `git check-ignore` confirmou as regras para banco, PDFs e caches; os arquivos locais foram preservados. `git diff --check` apontou apenas o marcador CRLF do checkout Windows nas linhas adicionadas; não foram encontrados espaços finais intencionais.
 - **Limite da execução:** não foi possível criar/operar o Web Service, acessar logs/URL pública ou reiniciar o serviço porque não há sessão/credenciais do Render disponíveis.
 
+### Correção do build no Render - 2026-12-31
+
+- **Causa:** o log mostra que o serviço tentou executar `pip install -r requirements.txt` na raiz do repositório, mas as dependências estavam declaradas somente em `frontend/requirements.txt`. O `render.yaml` já define o comando compatível com a estrutura atual; serviços configurados manualmente no painel podem continuar usando o comando antigo.
+- **Correção compatível:** adicionado um `requirements.txt` na raiz que inclui `frontend/requirements.txt`, mantendo uma única lista de dependências. Assim, tanto o comando antigo `pip install -r requirements.txt` quanto o comando declarado no Blueprint funcionam sem duplicar versões.
+- **Após publicar:** executar novo deploy no Render. Se o painel ainda mostrar uma configuração diferente da declarada em `render.yaml`, sincronizar/aplicar o Blueprint e confirmar o Build Command como `pip install -r frontend/requirements.txt`; o Start Command é `gunicorn --chdir frontend app:app --bind 0.0.0.0:$PORT`.
+
 ### Limitações conhecidas neste primeiro deploy
 
 - O painel administrativo não possui login e pode permanecer visualmente como demonstrativo somente em cenário controlado.

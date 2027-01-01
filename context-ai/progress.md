@@ -146,3 +146,45 @@ Objetivo desta etapa: colocar o protótipo disponível no Render para uso e aval
 ### Critério mínimo de conclusão
 
 O deploy pode ser considerado funcional quando a página abre no Render, os concursos são exibidos, o catálogo pode ser usado, o `/admin` bloqueia acesso externo, o banco sobrevive a um reinício e os PDFs privados não possuem rota pública.
+
+## Upload de arquivos usando o "Google Drive Pessoal via credenciais **OAuth 2.0** no Google Cloud Console"
+
+### Objetivo e decisão de escopo
+
+Implementar o envio de PDFs pelo formulário administrativo para uma conta pessoal do Google Drive, sem depender de disco persistente no Render gratuito e sem implementar pagamentos reais. Ao salvar o formulário, o backend deve criar uma pasta privada para o concurso, enviar o PDF, persistir a associação concurso-arquivo e disponibilizar o concurso no catálogo. O cadastro não deve exigir sincronização manual posterior.
+
+Como o sistema atual usa SQLite, que não é persistente no Render gratuito, o Drive também será a fonte persistente do catálogo pequeno: um arquivo privado `catalogo.json` guardará os dados dos concursos e os IDs das pastas e PDFs. A aplicação poderá reconstruir um banco SQLite local temporário a partir desse catálogo ao iniciar. O SQLite não será tratado como fonte de verdade. O manifesto e os PDFs serão criados pela própria aplicação no Drive; a implementação deve usar o escopo OAuth mais restrito adequado (`drive.file`) e não tornar arquivos públicos.
+
+**Fora do escopo desta etapa:** checkout ou confirmação de pagamento reais, webhook, autenticação administrativa completa e migração para banco pago. Um botão de aprovação demonstrativa pode ser usado somente em desenvolvimento/teste para validar a leitura e entrega do PDF do Drive; deve continuar desativado em produção. O painel atual bloqueia conexões remotas por loopback: até existir uma forma segura de autorização administrativa, os testes de formulário devem ser locais. Não remover essa restrição nem expor as rotas administrativas sem proteção.
+
+### Etapas da implementação pela IA agente
+
+1. [ ] **Definir e documentar o contrato de configuração OAuth.** Adicionar as dependências oficiais necessárias e usar as variáveis `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI` e `GOOGLE_OAUTH_REFRESH_TOKEN`. Documentar nomes e exemplos vazios, sem inserir credenciais. O arquivo local com valores reais deve permanecer ignorado pelo Git; valores de produção serão cadastrados como segredos no Render.
+2. [ ] **Implementar autorização de servidor OAuth 2.0.** Criar um fluxo de conexão e callback HTTPS que valide `state`, solicite acesso offline e use uma biblioteca Google mantida. Guardar o refresh token de modo privado, nunca em logs ou respostas públicas. Tratar token revogado/expirado com erro explícito e instrução para reconectar, sem fingir que o upload teve sucesso.
+3. [ ] **Implementar armazenamento privado no Drive.** Criar a pasta raiz da aplicação e, para cada concurso, uma subpasta nomeada com o concurso; enviar o PDF usando upload resumível. Registrar IDs do Drive, não depender de nome editável para localizar arquivos. Não conceder permissão pública nem salvar URL pública de download.
+4. [ ] **Persistir catálogo e associação no Drive.** Criar/atualizar `catalogo.json` com os campos do concurso e IDs da pasta/arquivo. Ao iniciar, carregar o manifesto e reconstruir o cache SQLite. Se o Drive estiver indisponível ou o manifesto não puder ser validado, informar erro e não substituir o catálogo por uma lista vazia nem resemear dados demonstrativos sobre os dados existentes.
+5. [ ] **Ligar o formulário administrativo ao fluxo.** Validar os campos e o PDF; concluir upload e persistência do manifesto antes de informar sucesso e exibir o novo concurso. Tratar substituição e exclusão sem deixar referências quebradas; lidar com falha parcial (por exemplo, PDF enviado, mas manifesto não atualizado) com limpeza/recuperação e mensagem explícita.
+6. [ ] **Testar a leitura/entrega sem pagamento real.** Adicionar ou adaptar uma simulação de aprovação disponível apenas em desenvolvimento/teste. Depois da simulação, o backend deve ler do Drive o ID associado ao concurso e transmitir o PDF pelo servidor, mantendo o arquivo privado. A configuração de produção continua com `DEMO_PAYMENT_APPROVAL=false`; nenhum pagamento real será criado ou confirmado.
+7. [ ] **Validar e registrar resultados.** Criar testes automatizados para upload e falhas do adaptador, associação persistida após reiniciar a aplicação, reconstrução do catálogo, substituição/exclusão, falha OAuth/Drive, ausência de exposição pública e entrega simulada. Fazer também um teste manual controlado com a conta pessoal e o Drive reais; registrar comandos, resultados e pendências neste arquivo.
+
+### Etapas do administrador no Google Cloud Console
+
+1. [ ] **Criar ou escolher um projeto Google Cloud.** Acesse o [Google Cloud Console](https://console.cloud.google.com/), crie um projeto para RB Concursos e mantenha acesso ao projeto com a conta que administrará a integração.
+2. [ ] **Ativar a Google Drive API.** No projeto selecionado, abra APIs e serviços, procure **Google Drive API** e escolha **Ativar**.
+3. [ ] **Configurar a tela de consentimento OAuth.** Cadastre o nome do app, e-mail de suporte e contato. Para uma conta Gmail pessoal, configure a audiência externa e, enquanto estiver em teste, adicione o e-mail da conta proprietária do Drive como usuário de teste. Solicite somente o escopo `https://www.googleapis.com/auth/drive.file`; não conceda acesso amplo ao Drive inteiro. Antes de depender da integração continuamente, revisar o estado de publicação/verificação no Console: tokens de apps externos em modo de teste podem expirar e exigir nova autorização.
+4. [ ] **Criar credencial OAuth do tipo Web application.** A IA deverá primeiro documentar a rota de callback exata. Copie essa URI HTTPS do deploy Render para **Authorized redirect URIs** no Console, sem alterar protocolo, caminho ou barra final. Para testes locais, cadastrar também a URI local exata usada pela aplicação. Nunca adivinhar nem inventar a rota.
+5. [ ] **Guardar o Client ID e Client Secret.** Copiar os valores da credencial para o ambiente local ignorado pelo Git e, quando solicitado, para as variáveis secretas do Render. Não enviar esses valores no chat, não colocá-los em `render.yaml`, commits, capturas de tela ou logs.
+6. [ ] **Autorizar a conta proprietária do Drive.** Usar o botão/fluxo de conexão implementado pela IA, entrar na conta pessoal que armazenará os materiais e aceitar o escopo apresentado. Confirmar no Drive que a pasta raiz da aplicação foi criada e continua privada. A autorização deve gerar um refresh token para execução offline; não confundir esse token com o Client Secret.
+7. [ ] **Cadastrar os segredos no Render.** No Dashboard, abrir o Web Service, entrar em Environment e adicionar `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` e `GOOGLE_OAUTH_REFRESH_TOKEN` como valores secretos. Definir `GOOGLE_OAUTH_REDIRECT_URI` com a URI HTTPS exata do callback de produção se o serviço fizer/repetir a autorização no Render. Salvar e executar novo deploy. Não incluir valores secretos no Blueprint versionado.
+8. [ ] **Confirmar o plano de hospedagem.** No serviço gratuito, não depender do disco de `/var/data`; ele não é disponível como armazenamento persistente no plano Free. O SQLite local será descartável e reconstruído do `catalogo.json` no Drive. O espaço do Drive é o da conta pessoal e é compartilhado com outros serviços Google; verificar espaço disponível.
+
+### Validação ponta a ponta e critérios de aceite
+
+- [ ] Em ambiente local, cadastrar um concurso e PDF pelo formulário; verificar a subpasta e o arquivo privados no Drive, e confirmar que o concurso aparece no catálogo.
+- [ ] Reiniciar a aplicação sem usar o SQLite anterior e confirmar que os concursos e vínculos são recuperados do `catalogo.json`.
+- [ ] Substituir o PDF e confirmar que o concurso continua apontando para o arquivo novo; excluir um concurso e confirmar o comportamento documentado para sua pasta/arquivo.
+- [ ] Simular aprovação somente no ambiente de teste e confirmar que o backend transmite o PDF do Drive associado ao concurso correto; uma requisição não aprovada não deve liberar o material.
+- [ ] Confirmar que erros de OAuth, falta de espaço, falha de rede ou erro na gravação do catálogo aparecem como falha, sem cadastro apresentado como concluído e sem manifesto corrompido.
+- [ ] Confirmar que o arquivo não tem compartilhamento público e que não existe URL estática direta de download.
+- [ ] **Bloqueio para upload pelo painel publicado:** antes de permitir que o admin faça uploads no Render, resolver separadamente a proteção de acesso ao `/admin`; a restrição loopback atual deve permanecer até haver controle administrativo apropriado.
+- [ ] Registrar nesta seção as contas/ambientes configurados sem registrar tokens, os testes realizados e o que faltar. Não marcar os passos como concluídos antes de observar o upload real na conta de teste.

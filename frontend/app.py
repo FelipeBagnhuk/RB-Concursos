@@ -1,6 +1,7 @@
 from dataclasses import asdict, dataclass
 from ipaddress import ip_address
 from typing import Iterable
+import logging
 import math
 from pathlib import Path
 import secrets
@@ -15,6 +16,28 @@ import re
 
 from flask import Flask, abort, flash, get_flashed_messages, jsonify, redirect, render_template, request, send_file, send_from_directory, session, url_for
 from flask.views import MethodView
+
+from google_oauth import GoogleOAuthConfigurationError, GoogleOAuthError, GoogleOAuthService
+
+
+class RedactOAuthAuthorizationLogFilter(logging.Filter):
+    _authorization_query = re.compile(r"((?:/oauth/google/callback|GET /)\?)[^\s\"]+")
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        message = record.getMessage()
+        redacted_message = self._authorization_query.sub(r"\1[query redacted]", message)
+        if redacted_message != message:
+            record.msg = redacted_message
+            record.args = ()
+        return True
+
+
+def configure_oauth_log_redaction() -> None:
+    authorization_filter = RedactOAuthAuthorizationLogFilter()
+    for logger_name in ("werkzeug", "gunicorn.access", "google_auth_oauthlib.flow"):
+        logger = logging.getLogger(logger_name)
+        if not any(isinstance(item, RedactOAuthAuthorizationLogFilter) for item in logger.filters):
+            logger.addFilter(authorization_filter)
 
 
 @dataclass(frozen=True)
@@ -389,6 +412,7 @@ def create_app(
     upload_folder: str | Path | None = None,
 ) -> Flask:
     load_dotenv(Path(__file__).parent.parent / ".env.local")
+    configure_oauth_log_redaction()
     app = Flask(__name__)
     app.config["TESTING"] = testing
     app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
@@ -445,6 +469,19 @@ def create_app(
     def renderizar_formulario(concurso: Concurso | None = None, erro: str | None = None, status: int = 200):
         token = session.setdefault("admin_csrf_token", secrets.token_urlsafe(32))
         return render_template("admin_form.html", concurso=concurso, erro=erro, csrf_token=token), status
+
+    @app.post("/admin/google-drive/connect")
+    def conectar_google_drive():
+        try:
+            GoogleOAuthService().connect_and_store_refresh_token()
+        except GoogleOAuthConfigurationError as exc:
+            abort(503, description=str(exc))
+        except GoogleOAuthError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("painel_administrativo"))
+
+        flash("Conta Google conectada. O token foi salvo localmente em .env.local e não foi exibido.", "success")
+        return redirect(url_for("painel_administrativo"))
 
     def ler_formulario() -> Concurso:
         campos = {nome: request.form.get(nome, "").strip() for nome in

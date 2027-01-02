@@ -25,6 +25,11 @@
       <a class="admin-primary-link" href="{{ url_for('novo_concurso') }}"><span aria-hidden="true">+</span> Adicionar concurso</a>
     </div>
     <p class="admin-local-note">Este painel está disponível apenas nesta máquina e ainda não possui login. Antes de publicar o site, será necessário implementar autenticação e autorização.</p>
+    <p class="admin-local-note">Ao conectar, a autorização abre no navegador padrão. Depois de concluir, volte a esta tela; o token é salvo em .env.local e não aparece na página.</p>
+    <form method="post" action="{{ url_for('conectar_google_drive') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="admin-primary-link" type="submit">Conectar Google Drive</button>
+    </form>
 
     {% for categoria, mensagem in mensagens %}
       <p class="admin-flash admin-flash-{{ categoria }}" role="status">{{ mensagem }}</p>
